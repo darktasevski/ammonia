@@ -281,6 +281,11 @@ pub struct RcDom {
     pub quirks_mode: Cell<QuirksMode>,
 }
 
+/// The tree sink that builds an [`RcDom`].
+///
+/// While parsing, children are held in sibling links, and [`Node::children`]
+/// stays empty. [`TreeSink::finish`] moves them into `children` and returns
+/// the finished [`RcDom`].
 #[derive(Default)]
 pub struct RcDomSink(RcDom);
 
@@ -488,11 +493,11 @@ impl TreeSink for RcDomSink {
     }
 
     fn reparent_children(&self, node: &Handle, new_parent: &Handle) {
-        let mut child = node.take_first_child();
-        while let Some(node) = child {
-            child = node.take_next_sibling();
-            node.parent.set(None);
-            append_parse_child(new_parent, node);
+        let mut next = node.take_first_child();
+        while let Some(child) = next {
+            next = child.take_next_sibling();
+            child.parent.set(None);
+            append_parse_child(new_parent, child);
         }
     }
 
